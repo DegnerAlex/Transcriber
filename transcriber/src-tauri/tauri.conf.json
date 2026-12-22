@@ -28,6 +28,24 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "models/*.bin": "models/"
+    },
+    "linux": {
+      "pacman": {
+        "pkgname": "transcriber-bin",
+        "depends": [
+          "gtk3",
+          "webkit2gtk-4.1",
+          "alsa-lib",
+          "pipewire",
+          "vulkan-icd-loader"
+        ],
+        "optdepends": [
+          "nvidia-utils: CUDA transcription backend"
+        ]
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

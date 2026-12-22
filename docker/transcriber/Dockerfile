@@ -32,7 +32,9 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 ENV PATH="/root/.cargo/bin:${PATH}"
 RUN rustup update
 
-RUN cargo install tauri-cli --version "^2.0.0" --locked && \
+# tauri-cli >= 2.13 is required for the `pacman` bundle target (Arch Linux
+# AUR packaging, added in tauri 2.13).
+RUN cargo install tauri-cli --version "^2.13.0" --locked && \
     cargo install create-tauri-app --locked
 
 RUN apt-get install -y \
