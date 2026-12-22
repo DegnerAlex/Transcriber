@@ -173,15 +173,35 @@ pub fn save_transcript(app: AppHandle, lines: Vec<String>) -> Result<(), String>
 
 
 /// Opens a native save dialog and returns the chosen transcript file path
-/// (`None` when the user cancels). Runs off the main thread because the
-/// blocking dialog would freeze the event loop.
+/// (`None` when the user cancels). The dialog starts in the directory of the
+/// previously mirrored file with its name pre-filled — or, when there is no
+/// previous file (or its directory no longer exists), in the user's home
+/// directory. Runs off the main thread because the blocking dialog would
+/// freeze the event loop.
 #[tauri::command]
-pub async fn pick_transcript_file(app: AppHandle) -> Option<String> {
+pub async fn pick_transcript_file(app: AppHandle, previous: Option<String>) -> Option<String> {
+    let home = app.path().home_dir().ok();
     tauri::async_runtime::spawn_blocking(move || {
-        app.dialog()
-            .file()
-            .add_filter("Text file", &["txt"])
-            .set_file_name("transcript.txt")
+        let mut dialog = app.dialog().file().add_filter("Text file", &["txt"]);
+        let previous = previous.map(std::path::PathBuf::from);
+        // Start where the transcript already lives — but only when that
+        // directory still exists (a stale path, e.g. one recorded inside a
+        // container session, would otherwise confuse the native dialog).
+        let start_dir = previous
+            .as_ref()
+            .and_then(|file| file.parent())
+            .filter(|dir| dir.is_dir())
+            .or(home.as_deref());
+        if let Some(dir) = start_dir {
+            dialog = dialog.set_directory(dir);
+        }
+        let file_name = previous
+            .as_ref()
+            .and_then(|file| file.file_name())
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| "transcript.txt".to_string());
+        dialog
+            .set_file_name(&file_name)
             .blocking_save_file()
             .map(|file| file.to_string())
     })
