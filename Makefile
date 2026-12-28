@@ -78,34 +78,34 @@ endef
 # error would say nothing useful).
 define require_artifacts
 	test -n "$(APPIMAGE_FILE)" || { \
-		echo ">> no build artifacts found — run 'make packages' (or 'make appimage') first" >&2; \
+		echo ">> no build artifacts found — run 'make build' (or 'make build-appimage') first" >&2; \
 		exit 1; \
 	}
 endef
 
-.PHONY: help packages appimage dev collect release upload clean clean-docker
+.PHONY: help build build-appimage dev collect release upload clean clean-docker
 
 help:
-	@echo "make packages      - all supported Linux packages (deb + rpm + pacman + full AppImage)"
-	@echo "make appimage      - desktop AppImage only (models + CUDA runtime bundle)"
-	@echo "make dev           - dev environment (cargo tauri dev, Vite via beforeDevCommand)"
-	@echo "make release       - publish all packages as a GitHub release (gh)"
-	@echo "make upload        - re-upload the artifacts to the existing release"
-	@echo "make clean         - remove all builds + docker resources of the project"
-	@echo "make clean-docker  - remove transcriber containers, images and volumes"
+	@echo "make build          - all supported Linux packages (deb + rpm + pacman + full AppImage)"
+	@echo "make build-appimage - desktop AppImage only (models + CUDA runtime bundle)"
+	@echo "make dev            - dev environment (cargo tauri dev, Vite via beforeDevCommand)"
+	@echo "make release        - publish all packages as a GitHub release (gh)"
+	@echo "make upload         - re-upload the artifacts to the existing release"
+	@echo "make clean          - remove all builds + docker resources of the project"
+	@echo "make clean-docker   - remove transcriber containers, images and volumes"
 
 # Every supported Linux package in one release build: the binary is compiled
 # once, then bundled as deb, rpm, pacman (AUR) and AppImage. The deb/rpm/
 # pacman bundles include the whisper models through tauri's bundle.resources
 # (/usr/lib/Transcriber/models); the AppImage is repacked with them next to
 # the binary afterwards.
-packages:
+build:
 	$(RUN) sh -c "cd /srv/src-tauri && cargo tauri build --bundles $(LINUX_BUNDLES)"
 	$(REPACK)
 	@echo ">> artifacts:"; ls -lh $(ALL_ARTIFACTS)
 
 # Desktop AppImage only: same pipeline, single bundle target.
-appimage:
+build-appimage:
 	$(RUN) sh -c "cd /srv/src-tauri && cargo tauri build --bundles appimage"
 	$(REPACK)
 	@echo ">> artifact: $(APPIMAGE_FILE)"
