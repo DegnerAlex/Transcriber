@@ -16,7 +16,7 @@
 
 use std::ffi::CStr;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use serde::Serialize;
 use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
@@ -26,6 +26,19 @@ pub const SAMPLE_RATE: u32 = 16_000;
 
 /// Known directories that may contain whisper ggml model files.
 const MODEL_DIRS: [&str; 3] = ["models", "src-tauri/models", "/srv/src-tauri/models"];
+
+/// Models bundled through tauri's `bundle.resources` land in the resource
+/// directory of the installed package (`/usr/lib/<product name>/models` for
+/// the deb and rpm bundles). Resolved once at startup from the real package
+/// layout; `None` when it cannot be determined (dev runs find the models
+/// through MODEL_DIRS anyway).
+static RESOURCE_MODEL_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+
+/// Called from the app setup with the package's resource directory
+/// (`resource_dir()/models`), or `None` when it is unavailable.
+pub fn set_resource_model_dir(dir: Option<PathBuf>) {
+    let _ = RESOURCE_MODEL_DIR.set(dir);
+}
 /// Preference order when several models are present (best first).
 const PREFERRED: [&str; 5] = [
     "ggml-large-v3-turbo-q5_0.bin",
@@ -74,13 +87,17 @@ impl Default for WhisperEngine {
 impl WhisperEngine {
     /// Directories scanned for ggml models. The exe-relative dir covers the
     /// AppImage layout (the binary is at AppDir/usr/bin, the models are
-    /// bundled at AppDir/usr/bin/models).
+    /// bundled at AppDir/usr/bin/models); the resource dir covers the deb
+    /// and rpm layout (/usr/lib/<product name>/models).
     fn model_dirs() -> Vec<PathBuf> {
         let mut dirs: Vec<PathBuf> = MODEL_DIRS.iter().map(PathBuf::from).collect();
         if let Ok(exe) = std::env::current_exe() {
             if let Some(exe_dir) = exe.parent() {
                 dirs.insert(0, exe_dir.join("models"));
             }
+        }
+        if let Some(Some(dir)) = RESOURCE_MODEL_DIR.get() {
+            dirs.insert(0, dir.clone());
         }
         dirs
     }

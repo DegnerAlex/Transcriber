@@ -86,8 +86,12 @@ class App extends Component<Record<string, never>, AppState> {
 
     private saveSetting(key: string, value: unknown): void {
         this.settings[key] = value;
-        invoke("save_settings", {settings: this.settings}).catch(() => {
-            // storage unavailable — the in-memory copy still holds
+        invoke("save_settings", {settings: this.settings}).catch((error) => {
+            // Storage failures must be visible: e.g. a settings.json left
+            // root-owned by a dev-container session makes every save fail
+            // with "Permission denied", and silently dropped errors made it
+            // look like the transcript file choice was never remembered.
+            this.setState({typeError: `cannot save settings: ${error}`});
         });
     }
 
@@ -523,10 +527,14 @@ class App extends Component<Record<string, never>, AppState> {
     };
 
     /** Opens a save dialog and starts mirroring the transcript into the
-     * chosen file. Unlinking with the × just stops the mirroring. */
+     * chosen file. The dialog starts in the previous file's directory
+     * (home directory for the first pick). Unlinking with the × just stops
+     * the mirroring. */
     private chooseTranscriptFile = async (): Promise<void> => {
         try {
-            const path = await invoke<string | null>("pick_transcript_file");
+            const path = await invoke<string | null>("pick_transcript_file", {
+                previous: this.state.transcriptFile,
+            });
             if (!path) return;
             this.setState({transcriptFile: path});
             this.saveSetting("translator.transcriptFile", path);
@@ -596,12 +604,16 @@ class App extends Component<Record<string, never>, AppState> {
             (_, i) => i !== index,
         );
         this.setState({transcriptLines});
-        invoke("save_transcript", {lines: transcriptLines}).catch(() => {});
+        invoke("save_transcript", {lines: transcriptLines}).catch((error) => {
+            this.setState({typeError: `cannot save transcript: ${error}`});
+        });
     };
 
     private clearTranscript = (): void => {
         this.setState({transcriptLines: [], partial: null, typeError: null});
-        invoke("save_transcript", {lines: []}).catch(() => {});
+        invoke("save_transcript", {lines: []}).catch((error) => {
+            this.setState({typeError: `cannot save transcript: ${error}`});
+        });
     };
 
     render() {

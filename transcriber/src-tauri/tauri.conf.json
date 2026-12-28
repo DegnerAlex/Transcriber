@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Transcriber",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "me.ergofox.transcriber",
   "build": {
     "devUrl": "http://localhost:9999",
@@ -29,6 +29,24 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "resources": {
+      "models/*.bin": "models/"
+    },
+    "linux": {
+      "pacman": {
+        "pkgname": "transcriber-bin",
+        "depends": [
+          "gtk3",
+          "webkit2gtk-4.1",
+          "alsa-lib",
+          "pipewire",
+          "vulkan-icd-loader"
+        ],
+        "optdepends": [
+          "nvidia-utils: CUDA transcription backend"
+        ]
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

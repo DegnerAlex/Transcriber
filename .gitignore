@@ -1,0 +1,9 @@
+# IDE
+.idea/
+
+# Release artifacts
+dist/
+
+# Transcript mirror files created while testing the app
+transcriber/transcript.txt
+transcriber/public/transcript.txt

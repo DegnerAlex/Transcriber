@@ -2,7 +2,7 @@
 
 A desktop app that turns speech into text: talk into your microphone — or capture the audio playing through a system output device — and the recognized text is automatically typed into whatever application has focus. 
 
-<img width="800" height="600" alt="image" src="https://github.com/user-attachments/assets/bff57a74-23d5-45fd-8f52-4155ad219d61" />
+<img width="800" alt="image" src="https://github.com/user-attachments/assets/bff57a74-23d5-45fd-8f52-4155ad219d61" />
 
 
 ## Features
@@ -123,7 +123,7 @@ make dev   # NVIDIA by default; AMD/Intel: GPU_OVERLAY=docker-compose.amd.yaml, 
 
 ## Download
 
-Grab the ready-to-run AppImage from the [releases page](https://github.com/DegnerAlex/Transcriber/releases) — no installation needed, just download, `chmod +x` and run:
+Grab the packages from the [releases page](https://github.com/DegnerAlex/Transcriber/releases) — no installation needed:
 
 ```bash
 chmod +x Transcriber-*-linux-x86_64.AppImage
@@ -131,9 +131,10 @@ chmod +x Transcriber-*-linux-x86_64.AppImage
 ```
 
 - **[Latest release](https://github.com/DegnerAlex/Transcriber/releases/latest)** — `Transcriber-<version>-linux-x86_64.AppImage`, includes all whisper models (base / small / medium / large-v3-turbo) and the CUDA + Vulkan GPU runtimes;
+- every supported Linux package type is built: the **AppImage** (portable, models next to the binary), **.deb** and **.rpm** (models installed under `/usr/lib/Transcriber/models` via the bundle resources), and **.pacman** — an AUR-ready archive with `PKGBUILD` and `.SRCINFO` (`transcriber-bin`);
 - every release page lists the checksums and the changelog (`--generate-notes` from the commit history).
 
-The AppImage requires only the NVIDIA driver (CUDA path) or a Vulkan driver (RADV/ANV ship with Mesa) on the target machine; on CPU-only systems it falls back automatically. Windows and macOS builds are planned (see the GPU/backend table above for the current platform support).
+The packages require only the NVIDIA driver (CUDA path) or a Vulkan driver (RADV/ANV ship with Mesa) on the target machine; on CPU-only systems they fall back automatically. Windows and macOS builds are planned (see the GPU/backend table above for the current platform support).
 
 
 ## Libraries

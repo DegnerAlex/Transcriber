@@ -57,6 +57,16 @@ pub fn run() {
         .manage(audio::AudioMonitor::default())
         .manage(std::sync::Arc::new(whisper::WhisperEngine::new()))
         .setup(|app| {
+            // Models shipped through bundle.resources (deb/rpm install them
+            // under /usr/lib/<product name>) are found through the package's
+            // resource directory; dev runs locate them via MODEL_DIRS.
+            let resource_models = app
+                .path()
+                .resource_dir()
+                .ok()
+                .map(|dir| dir.join("models"));
+            whisper::set_resource_model_dir(resource_models);
+
             // Warm up the whisper model in the background so the first
             // automatic transcription does not include the model load time.
             let handle = app.handle().clone();
