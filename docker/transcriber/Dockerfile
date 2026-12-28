@@ -14,6 +14,8 @@
 
 FROM ubuntu:24.04
 
+WORKDIR /srv
+
 RUN apt-get update && apt-get install -y
 RUN apt install -y libwebkit2gtk-4.1-dev \
   build-essential \
@@ -105,11 +107,14 @@ ENV NVCC_CCBIN=/usr/bin/g++-14
 # Vulkan for whisper.cpp GGML_VULKAN (AMD/Intel GPU support): headers +
 # loader for linking, glslc compiles the ggml compute shaders at build
 # time, libshaderc is linked into the binary for runtime shader compilation.
+# mesa-vulkan-drivers provides RADV — the runtime driver the app actually
+# loads when it runs the Vulkan path on AMD inside the container.
 RUN apt-get update -qq && \
     apt-get install -y -qq --no-install-recommends \
       libvulkan-dev \
       libshaderc-dev \
-      glslc && \
+      glslc \
+      mesa-vulkan-drivers && \
     rm -rf /var/lib/apt/lists/*
 
 # PipeWire client library for the cpal pipewire host (lets us capture the

@@ -35,14 +35,20 @@ DIST_APPIMAGE = $(DIST)/Transcriber-$(VERSION)-linux-x86_64.AppImage
 LOCK := /tmp/transcriber-build.lock
 
 # Shorthand: every Rust-side command runs inside the transcriber container,
-# serialized by the build lock.
-RUN = flock $(LOCK) docker compose run --rm transcriber
+# serialized by the build lock. The GPU overlay is attached so the same file
+# serves both dev sessions and one-off build runs: NVIDIA by default, switch
+# to GPU_OVERLAY=docker-compose.amd.yaml on AMD/Intel, or GPU_OVERLAY= for
+# CPU-only machines.
+GPU_OVERLAY ?= docker-compose.nvidia.yaml
+COMPOSE = docker compose -f docker-compose.yaml $(if $(GPU_OVERLAY),-f $(GPU_OVERLAY))
 
-.PHONY: help appimage dev clean-all clean-docker release upload
+RUN = flock $(LOCK) $(COMPOSE) run --rm transcriber
+
+.PHONY: help appimage dev clean clean-docker release upload
 
 help:
-	@echo "make appimage  - desktop AppImage (models + CUDA runtime bundle)"
-	@echo "make dev           - dev environment (frontend + cargo tauri dev)"
+	@echo "make appimage      - desktop AppImage (models + CUDA runtime bundle)"
+	@echo "make dev           - dev environment (cargo tauri dev, Vite via beforeDevCommand)"
 	@echo "make clean         - remove all builds + docker resources of the project"
 	@echo "make clean-docker  - remove transcriber containers, images and volumes"
 	@echo "make release       - publish the AppImage as a GitHub release (gh)"
@@ -65,16 +71,18 @@ appimage:
 	  ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage squashfs-root Transcriber_$(VERSION)_amd64-full.AppImage"
 	@echo "Artifact: $(APPIMAGE)"
 
-# Dev environment: starts the vite dev server and cargo tauri dev.
+# Dev environment: install JS deps once (node_modules lives in the root-owned
+# /srv mount), then start cargo tauri dev — Vite comes up via beforeDevCommand.
 dev:
-	docker compose up frontend transcriber
+	$(COMPOSE) run --rm transcriber pnpm install --frozen-lockfile
+	$(COMPOSE) up
 
 # Docker cleanup for this project: containers (dev + one-off run sessions),
 # networks, project images and volumes (models and caches are re-downloaded
 # on the next build).
 clean-docker:
 	@echo ">> removing containers, networks and volumes"
-	docker compose down --remove-orphans --volumes 2>/dev/null || true
+	$(COMPOSE) down --remove-orphans --volumes 2>/dev/null || true
 	docker rm -f $$(docker ps -aq --filter "name=transcriber") 2>/dev/null || true
 	@echo ">> removing project images"
 	docker rmi -f $$(docker images -q "transcriber-*") 2>/dev/null || true

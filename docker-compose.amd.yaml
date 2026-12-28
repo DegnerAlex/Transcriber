@@ -1,0 +1,9 @@
+# AMD/Intel (Vulkan) overlay — append to the base file:
+#   docker compose -f docker-compose.yaml -f docker-compose.amd.yaml up
+services:
+  transcriber:
+    devices:
+      # /dev/kfd — AMD compute node, /dev/dri — DRM render nodes (RADV).
+      # The container runs as root, so video/render groups are not needed.
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri

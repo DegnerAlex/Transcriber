@@ -5,6 +5,7 @@
   "identifier": "me.ergofox.transcriber",
   "build": {
     "devUrl": "http://localhost:9999",
+    "beforeDevCommand": "pnpm dev",
     "beforeBuildCommand": "pnpm build",
     "frontendDist": "../dist"
   },

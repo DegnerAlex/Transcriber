@@ -1,0 +1,9 @@
+# NVIDIA overlay — append to the base file:
+#   docker compose -f docker-compose.yaml -f docker-compose.nvidia.yaml up
+services:
+  transcriber:
+    # Requires docker compose >= 2.30 (older: use the deploy.resources block)
+    gpus: all
+    environment:
+      # compute — CUDA for whisper.cpp, utility — nvidia-smi
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility

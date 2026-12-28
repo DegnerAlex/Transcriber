@@ -88,6 +88,17 @@ Everything survives app restarts and container recreation:
 - the whole transcript chat (stored in `transcript.json` inside the app data directory, which is bind-mounted from the host),
 - the chat is not cleared by auto-insert — only by the **Clear** button.
 
+### Similar projects
+
+- [Handy](https://github.com/cjpais/Handy) — open-source dictation tool (Tauri + whisper.cpp), the closest analog: global hotkey speech-to-text on Linux/Windows/macOS;
+- [Buzz](https://github.com/chidiwilliams/buzz) — cross-platform desktop app for transcribing and translating audio files with Whisper;
+- [Vibe](https://github.com/thewh1teagle/vibe) — offline transcription app (also by the whisper-rs maintainers);
+- [Whisper desktop](https://github.com/ggerganov/whisper.cpp/tree/master/examples/desktop) — the reference GUI from whisper.cpp itself (Windows);
+- [RealtimeSTT](https://github.com/KoljaB/RealtimeSTT) — a Python library rather than a desktop app, but the same real-time VAD + partial-transcription approach;
+- [SuperWhisper](https://superwhisper.com) — proprietary macOS dictation app with local models;
+- [Wispr Flow](https://wisprflow.ai) — proprietary dictation app (macOS/Windows), cloud-based;
+- [Talon](https://talonvoice.com) — voice control and programming toolkit, much broader scope than transcription.
+
 ## Models
 
 Stored in `transcriber/src-tauri/models/` (downloaded from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp)):
@@ -104,11 +115,10 @@ Pick one with the chips in the UI (the choice is remembered). On startup the bes
 ## Development
 
 ```bash
-docker compose up 
+make dev   # NVIDIA by default; AMD/Intel: GPU_OVERLAY=docker-compose.amd.yaml, CPU-only: GPU_OVERLAY=
 ```
 
-- `frontend` — the Vite dev server on `http://localhost:9999`;
-- `transcriber` — the Rust application, the window opens on the host desktop.
+`make dev` installs the JS dependencies and runs `cargo tauri dev` inside the container — the window opens on the host desktop, the Vite dev server (`http://localhost:9999`) is started by `beforeDevCommand`. Plain `docker compose -f docker-compose.yaml -f docker-compose.nvidia.yaml up` works too (overlays: `nvidia` / `amd` / none for the CPU fallback).
 
 
 ## Download
@@ -130,15 +140,21 @@ The AppImage requires only the NVIDIA driver (CUDA path) or a Vulkan driver (RAD
 
 **Frontend**
 
-- [Preact](https://preactjs.com/) + `preact/compat` + [TypeScript](https://www.typescriptlang.org/) — UI (class-based root component)
-- [Vite](https://vite.dev/) — dev server and bundler
+- [Preact](https://preactjs.com/) + `preact/compat` — UI (class-based root component)
 - [Bulma](https://bulma.io/) — CSS framework (light and dark themes via `data-theme`)
 - [react-icons](https://github.com/react-icons/react-icons) — Font Awesome SVG icons
 - [pixi.js](https://pixijs.com/) 8 — GPU rendering of the audio waveform
   (`src/components/WaveformRenderer.ts`)
 - [@tauri-apps/api](https://v2.tauri.app/reference/javascript/api/) + [@tauri-apps/plugin-clipboard-manager](https://v2.tauri.app/reference/javascript/clipboard/) — IPC and native clipboard writes
 
-**Rust / Tauri**
+#### Dev
+
+- [TypeScript](https://www.typescriptlang.org/) — static typing; the build runs `tsc` before bundling
+- [Vite](https://vite.dev/) — dev server and bundler
+- [sass-embedded](https://github.com/sass/embedded) — Sass compiler for Vite's SCSS pipeline
+- [@types/react](https://www.npmjs.com/package/@types/react) / [@types/react-dom](https://www.npmjs.com/package/@types/react-dom) — React type definitions (used through `preact/compat`)
+
+**Backend**
 
 - [Tauri v2](https://v2.tauri.app/) — application framework (window, IPC, events)
 - [tauri-plugin-clipboard-manager](https://v2.tauri.app/plugin/clipboard-manager/) — native clipboard writes (WebKit blocks the web Clipboard API)
